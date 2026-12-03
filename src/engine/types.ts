@@ -25,6 +25,11 @@ export type Field =
   | (FieldBase & { type: 'select'; options: Option[]; default?: string })
   | (FieldBase & { type: 'multiselect'; options: Option[]; default?: string[] })
   | (FieldBase & { type: 'text'; multiline?: boolean; default?: string })
+  /**
+   * Injury site picked on a body map, then editable as text. Value is the text, e.g. "left forearm".
+   * `multiple` lets the user pick several areas ("face and both feet").
+   */
+  | (FieldBase & { type: 'site'; multiple?: boolean; default?: string })
   /** `scale` shows one button per whole number from min to max instead of a text box. */
   | (FieldBase & {
       type: 'number';

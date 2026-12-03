@@ -1,3 +1,4 @@
+import { siteField as makeSiteField } from '../options';
 import { common as c, protocol, step } from '../protocol';
 
 // CSP Patroller's Manual 2022: ch. 17 (environmental injuries).
@@ -7,7 +8,7 @@ const COLD = ['Environmental', 'Cold'];
 const HEAT = ['Environmental', 'Heat & Altitude'];
 const BURNS = ['Environmental', 'Burns & Electrical'];
 
-const siteField = { id: 'site', label: 'Area', type: 'text', hint: 'e.g. both cheeks, right toes' } as const;
+const siteField = makeSiteField('site', 'Area', { multiple: true });
 
 // ---------- Cold ----------
 

@@ -47,6 +47,7 @@ export function phraseFor(field: Field, value: FieldValue, sub?: string): string
       return `${field.prefix}${count}${missing.length ? ` (missing ${joinList(missing)})` : ''}`;
     }
     case 'text':
+    case 'site':
     case 'time':
       return typeof value === 'string' ? value.trim() : '';
     case 'number':

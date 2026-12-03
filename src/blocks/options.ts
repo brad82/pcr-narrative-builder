@@ -44,9 +44,9 @@ export const NEURO_SYMPTOMS: Option[] = [
 
 export const timeField = (id = 'time', label = 'Time'): Field => ({ id, label, type: 'time' });
 
-export const siteField = (id = 'site', label = 'Injury site'): Field => ({
-  id,
-  label,
-  type: 'text',
-  hint: 'e.g. left lower leg',
-});
+/** Injury site picked on the body map. Pass `multiple` for blocks that often cover several areas. */
+export const siteField = (
+  id = 'site',
+  label = 'Injury site',
+  opts: { multiple?: boolean } = {},
+): Field => ({ id, label, type: 'site', ...(opts.multiple && { multiple: true }) });

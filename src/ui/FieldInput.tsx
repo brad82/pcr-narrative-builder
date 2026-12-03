@@ -1,6 +1,9 @@
+import AccessibilityNewIcon from '@mui/icons-material/AccessibilityNew';
 import { Box, Button, Chip, FormControlLabel, Stack, Switch, TextField, Typography } from '@mui/material';
 import { GCS_SCALE } from '../engine/gcs';
 import { gcsTotal, phraseFor } from '../engine/render';
+import { useState } from 'react';
+import { BodyMapDialog } from './BodyMapDialog';
 import { ConfirmedRow } from './ConfirmedRow';
 import { ConfirmPanel } from './ConfirmPanel';
 import type { Field, FieldValue, GcsValue, Option } from '../engine/types';
@@ -49,6 +52,38 @@ function ChipRow({
         />
       ))}
     </Stack>
+  );
+}
+
+function SiteInput({ field, value, onChange }: Props & { field: Extract<Field, { type: 'site' }> }) {
+  const [open, setOpen] = useState(false);
+  const text = typeof value === 'string' ? value : '';
+  return (
+    <Box>
+      <Label field={field} />
+      <Button
+        fullWidth
+        variant="outlined"
+        color={text ? 'secondary' : 'inherit'}
+        startIcon={<AccessibilityNewIcon />}
+        onClick={() => setOpen(true)}
+        sx={{ justifyContent: 'flex-start', textTransform: 'none', minHeight: 44, fontSize: 15 }}
+      >
+        {text || `Choose ${field.label.toLowerCase()}`}
+      </Button>
+      {open && (
+        <BodyMapDialog
+          label={field.label}
+          multiple={field.multiple}
+          value={text}
+          onCancel={() => setOpen(false)}
+          onDone={(t) => {
+            onChange(t || undefined);
+            setOpen(false);
+          }}
+        />
+      )}
+    </Box>
   );
 }
 
@@ -150,6 +185,9 @@ export function FieldInput({ field, value, onChange }: Props) {
           onChange={(e) => onChange(e.target.value)}
         />
       );
+
+    case 'site':
+      return <SiteInput field={field} value={value} onChange={onChange} />;
 
     case 'number':
       if (field.scale) {
