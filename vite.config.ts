@@ -9,6 +9,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // New deploys replace the old cache straight away (hashed asset names + revisioned precache).
+      workbox: { cleanupOutdatedCaches: true, clientsClaim: true, skipWaiting: true },
       manifest: {
         name: 'PCR Narrative Builder',
         short_name: 'PCR Builder',

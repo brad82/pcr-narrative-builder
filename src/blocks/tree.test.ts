@@ -21,7 +21,15 @@ describe('buildTree', () => {
 
   it('nests sub-folders', () => {
     const msk = folderAt(root, ['Standard Treatments', 'Musculoskeletal']);
-    expect(titles(msk!.blocks)).toEqual(['Injury Stabilization', 'Standard Treatment: Splinting']);
+    expect(titles(msk!.blocks)).toEqual([
+      'Injury Stabilization',
+      'Standard Treatment: Splinting',
+      'Limb Fracture (general)',
+      'Dislocation',
+      'Sprain, Strain or Contusion (RICE)',
+      'Repetitive Strain Injury',
+    ]);
+    expect(titles(folderAt(msk!, ['Splinting by Site'])!.blocks)).toContain('Femur');
     expect(folderAt(root, ['Nope'])).toBeUndefined();
   });
 
@@ -31,13 +39,19 @@ describe('buildTree', () => {
 });
 
 describe('medications', () => {
-  it('has a Medications folder with all five', () => {
+  it('has a Medications folder with all eleven', () => {
     expect(titles(folderAt(buildTree(BLOCKS), ['Medications'])!.blocks)).toEqual([
       'Oxygen',
       'Acetaminophen',
       'Ibuprofen',
       'Penthrox',
       'Entonox',
+      'ASA (Aspirin)',
+      'Epinephrine Auto-Injector (assist)',
+      'Inhaler (assist)',
+      'Nitroglycerin (assist)',
+      'Oral Glucose',
+      'Naloxone',
     ]);
   });
 
