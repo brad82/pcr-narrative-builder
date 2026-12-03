@@ -26,8 +26,23 @@ export function OutputPane({ generated, overrides, onOverride }: Props) {
     setTimeout(() => setCopied((c) => (c === key ? null : c)), 1500);
   };
 
+  const texts = BOXES.map(({ key }) => overrides[key] ?? generated[key]);
+  /** Every box that has text, each under its heading, for pasting in one go. */
+  const all = BOXES.map(({ title }, i) => (texts[i] ? `${title}\n${texts[i]}` : ''))
+    .filter(Boolean)
+    .join('\n\n');
+
   return (
     <Stack spacing={2}>
+      <Button
+        variant="outlined"
+        size="large"
+        startIcon={copied === 'all' ? <CheckIcon /> : <ContentCopyIcon />}
+        disabled={!all}
+        onClick={() => copy('all', all)}
+      >
+        {copied === 'all' ? 'Copied' : 'Copy all'}
+      </Button>
       {BOXES.map(({ key, title }) => {
         const edited = overrides[key] !== undefined;
         const text = overrides[key] ?? generated[key];
