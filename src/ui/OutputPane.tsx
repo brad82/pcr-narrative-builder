@@ -33,7 +33,7 @@ export function OutputPane({ generated, overrides, onOverride }: Props) {
         const text = overrides[key] ?? generated[key];
         return (
           <Paper key={key} variant="outlined" sx={{ p: 2 }}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
+            <Stack direction="row" useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 1 }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 700, flex: 1 }}>
                 {title}
               </Typography>
