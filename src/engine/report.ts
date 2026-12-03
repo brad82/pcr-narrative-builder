@@ -47,6 +47,15 @@ export function moveBlock(r: Report, phase: Phase, index: number, delta: -1 | 1)
   return { ...r, [phase]: list };
 }
 
+/** Move a block from one position to another (drag and drop). */
+export function reorderBlock(r: Report, phase: Phase, from: number, to: number): Report {
+  const list = [...r[phase]];
+  if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return r;
+  const [item] = list.splice(from, 1);
+  list.splice(to, 0, item);
+  return { ...r, [phase]: list };
+}
+
 /** Copy a block below itself. Confirmations are cleared so the copy must be confirmed again. */
 export function duplicateBlock(r: Report, phase: Phase, index: number, lookup: BlockLookup): Report {
   const list = [...r[phase]];

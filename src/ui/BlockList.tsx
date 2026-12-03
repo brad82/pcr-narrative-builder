@@ -14,7 +14,10 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { useMemo, useState } from 'react';
+import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core';
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+import { useMemo, useRef, useState } from 'react';
 import { blocksForPhase, getBlock } from '../blocks';
 import { renderBlock } from '../engine/render';
 import type { BlockDef, BlockInstance, Licence, Phase, Values } from '../engine/types';
@@ -34,6 +37,8 @@ interface Props {
   onAdd: (blockId: string, values?: Values) => void;
   onChange: (uid: string, values: Values) => void;
   onMove: (index: number, delta: -1 | 1) => void;
+  /** Drag and drop (phone layout). */
+  onReorder: (from: number, to: number) => void;
   onDuplicate: (index: number) => void;
   onRemove: (uid: string) => void;
 }
@@ -97,7 +102,13 @@ function WideBlockList({ phase, licence, blocks, onAdd, onChange, onMove, onDupl
   );
 }
 
-function CompactBlockList({ phase, licence, blocks, onAdd, onChange, onMove, onDuplicate, onRemove }: Props) {
+function CompactBlockList({ phase, licence, blocks, onAdd, onChange, onMove, onReorder, onDuplicate, onRemove }: Props) {
+  // Touch and hold to drag, so an ordinary swipe still scrolls the page.
+  const sensors = useSensors(
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
+    useSensor(MouseSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
+  );
+  const dragged = useRef(false);
   const [picking, setPicking] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   /** Block waiting for its confirmation, shown full screen in place of the picker. */
@@ -123,27 +134,44 @@ function CompactBlockList({ phase, licence, blocks, onAdd, onChange, onMove, onD
         </Typography>
       ) : (
         <Paper variant="outlined">
-          <List disablePadding>
-            {blocks.map((inst, i) => {
-              const def = getBlock(inst.blockId);
-              if (!def) return null;
-              const r = renderBlock(def, inst.values);
-              const preview = [...r.narrative, ...r.findings].join(' ');
-              return (
-                <ListItemButton key={inst.uid} divider={i < blocks.length - 1} onClick={() => setEditing(inst.uid)}>
-                  <ListItemAvatar sx={{ minWidth: 48 }}>
-                    <Avatar sx={{ width: 32, height: 32, fontSize: 14, bgcolor: 'secondary.main' }}>{i + 1}</Avatar>
-                  </ListItemAvatar>
-                  <ListItemText
-                    primary={def.title}
-                    secondary={preview || 'Empty'}
-                    slotProps={{ primary: { sx: { fontWeight: 600 } }, secondary: { noWrap: true } }}
-                  />
-                  <ChevronRightIcon color="action" />
-                </ListItemButton>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragStart={() => (dragged.current = true)}
+            onDragEnd={({ active, over }) => {
+              // Let the click that ends a drag pass before rows open again.
+              setTimeout(() => (dragged.current = false));
+              if (!over || active.id === over.id) return;
+              onReorder(
+                blocks.findIndex((b) => b.uid === active.id),
+                blocks.findIndex((b) => b.uid === over.id),
               );
-            })}
-          </List>
+            }}
+            onDragCancel={() => (dragged.current = false)}
+          >
+            <SortableContext items={blocks.map((b) => b.uid)} strategy={verticalListSortingStrategy}>
+              <List disablePadding>
+                {blocks.map((inst, i) => {
+                  const def = getBlock(inst.blockId);
+                  if (!def) return null;
+                  const r = renderBlock(def, inst.values);
+                  return (
+                    <SortableRow
+                      key={inst.uid}
+                      uid={inst.uid}
+                      index={i}
+                      title={def.title}
+                      preview={[...r.narrative, ...r.findings].join(' ')}
+                      divider={i < blocks.length - 1}
+                      onOpen={() => {
+                        if (!dragged.current) setEditing(inst.uid);
+                      }}
+                    />
+                  );
+                })}
+              </List>
+            </SortableContext>
+          </DndContext>
         </Paper>
       )}
 
@@ -214,5 +242,50 @@ function CompactBlockList({ phase, licence, blocks, onAdd, onChange, onMove, onD
         />
       )}
     </Box>
+  );
+}
+
+interface RowProps {
+  uid: string;
+  index: number;
+  title: string;
+  preview: string;
+  divider: boolean;
+  onOpen: () => void;
+}
+
+/** One block on the phone list: tap to edit, touch and hold to drag. */
+function SortableRow({ uid, index, title, preview, divider, onOpen }: RowProps) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: uid });
+  return (
+    <ListItemButton
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      divider={divider}
+      onClick={onOpen}
+      sx={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        position: 'relative',
+        zIndex: isDragging ? 1 : 'auto',
+        bgcolor: 'background.paper',
+        boxShadow: isDragging ? 6 : 'none',
+        // No text selection or iOS callout on long press.
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+        WebkitTouchCallout: 'none',
+      }}
+    >
+      <ListItemAvatar sx={{ minWidth: 48 }}>
+        <Avatar sx={{ width: 32, height: 32, fontSize: 14, bgcolor: 'secondary.main' }}>{index + 1}</Avatar>
+      </ListItemAvatar>
+      <ListItemText
+        primary={title}
+        secondary={preview || 'Empty'}
+        slotProps={{ primary: { sx: { fontWeight: 600 } }, secondary: { noWrap: true } }}
+      />
+      <ChevronRightIcon color="action" />
+    </ListItemButton>
   );
 }
