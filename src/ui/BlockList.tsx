@@ -17,8 +17,10 @@ import {
 import { useMemo, useState } from 'react';
 import { blocksForPhase, getBlock } from '../blocks';
 import { renderBlock } from '../engine/render';
-import type { BlockInstance, Licence, Phase, Values } from '../engine/types';
+import type { BlockDef, BlockInstance, Licence, Phase, Values } from '../engine/types';
 import { BlockCard } from './BlockCard';
+import { ConfirmDialog } from './ConfirmDialog';
+import { confirmFieldOf } from './ConfirmPanel';
 import { BlockEditDialog } from './BlockEditDialog';
 import { BlockPicker } from './BlockPicker';
 
@@ -98,6 +100,14 @@ function WideBlockList({ phase, licence, blocks, onAdd, onChange, onMove, onDupl
 function CompactBlockList({ phase, licence, blocks, onAdd, onChange, onMove, onDuplicate, onRemove }: Props) {
   const [picking, setPicking] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  /** Block waiting for its confirmation, shown full screen in place of the picker. */
+  const [confirming, setConfirming] = useState<BlockDef | null>(null);
+  /** Bumped after each add so the next pick starts at the top of the picker. */
+  const [pickerKey, setPickerKey] = useState(0);
+  const add = (id: string, values?: Values) => {
+    onAdd(id, values);
+    setPickerKey((k) => k + 1);
+  };
   const available = useMemo(() => blocksForPhase(phase, licence), [phase, licence]);
 
   const editIndex = blocks.findIndex((b) => b.uid === editing);
@@ -151,19 +161,41 @@ function CompactBlockList({ phase, licence, blocks, onAdd, onChange, onMove, onD
         anchor="bottom"
         open={picking}
         onClose={() => setPicking(false)}
+        // Stays mounted so Back from a confirmation returns to the same folder.
+        keepMounted
         slotProps={{ paper: { sx: { maxHeight: '90vh', borderTopLeftRadius: 12, borderTopRightRadius: 12, pb: 'env(safe-area-inset-bottom)' } } }}
       >
         <BlockPicker
+          key={pickerKey}
           blocks={available}
           position={blocks.length + 1}
           autoFocus={false}
+          onNeedsConfirm={(def) => {
+            setPicking(false);
+            setConfirming(def);
+          }}
           onPick={(id, values) => {
-            onAdd(id, values);
+            add(id, values);
             setPicking(false);
           }}
           onCancel={() => setPicking(false)}
         />
       </Drawer>
+
+      {confirming && (
+        <ConfirmDialog
+          def={confirming}
+          onBack={() => {
+            setConfirming(null);
+            setPicking(true);
+          }}
+          onConfirm={() => {
+            const field = confirmFieldOf(confirming.fields)!;
+            add(confirming.id, { [field.id]: true });
+            setConfirming(null);
+          }}
+        />
+      )}
 
       {editInst && editDef && (
         <BlockEditDialog

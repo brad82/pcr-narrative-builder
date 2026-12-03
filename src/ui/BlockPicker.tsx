@@ -29,6 +29,8 @@ interface Props {
   /** values carries any confirmations made in the picker. */
   onPick: (blockId: string, values?: Values) => void;
   onCancel: () => void;
+  /** When given, blocks that need a confirmation are handed here instead of confirmed inside the picker. */
+  onNeedsConfirm?: (def: BlockDef) => void;
   /** Focus search on open. Off on phones, where the keyboard would cover the folders. */
   autoFocus?: boolean;
 }
@@ -36,7 +38,7 @@ interface Props {
 const rowSx = { minHeight: 52 };
 
 /** Inline placeholder card: drill down through folders or search, then pick a block. */
-export function BlockPicker({ blocks, position, onPick: onPicked, onCancel, autoFocus = true }: Props) {
+export function BlockPicker({ blocks, position, onPick: onPicked, onCancel, onNeedsConfirm, autoFocus = true }: Props) {
   const [query, setQuery] = useState('');
   const [path, setPath] = useState<string[]>([]);
   /** Block waiting for its confirmation (e.g. contraindications) before it is added. */
@@ -44,7 +46,10 @@ export function BlockPicker({ blocks, position, onPick: onPicked, onCancel, auto
 
   const onPick = (id: string) => {
     const def = blocks.find((b) => b.id === id);
-    if (def && confirmFieldOf(def.fields)) setPending(def);
+    if (def && confirmFieldOf(def.fields)) {
+      if (onNeedsConfirm) onNeedsConfirm(def);
+      else setPending(def);
+    }
     else onPicked(id);
   };
 

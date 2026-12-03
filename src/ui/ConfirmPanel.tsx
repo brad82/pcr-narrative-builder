@@ -11,10 +11,12 @@ interface Props {
   /** Shown as a secondary button when given. */
   onCancel?: () => void;
   cancelLabel?: string;
+  /** Leave out the buttons, for a parent that places its own (e.g. pinned to the bottom of a dialog). */
+  hideActions?: boolean;
 }
 
 /** Lists the items (e.g. contraindications) and asks the patroller to confirm none apply. */
-export function ConfirmPanel({ field, onConfirm, onCancel, cancelLabel = 'Back' }: Props) {
+export function ConfirmPanel({ field, onConfirm, onCancel, cancelLabel = 'Back', hideActions = false }: Props) {
   return (
     <Box sx={{ border: 2, borderColor: 'warning.main', borderRadius: 2, bgcolor: '#fff8e1', p: 2 }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
@@ -24,13 +26,14 @@ export function ConfirmPanel({ field, onConfirm, onCancel, cancelLabel = 'Back' 
       <Typography variant="body2" sx={{ mb: 1 }}>
         Do not give if the patient meets any of these:
       </Typography>
-      <Box component="ul" sx={{ m: 0, pl: 3, mb: 2 }}>
+      <Box component="ul" sx={{ m: 0, pl: 3, mb: hideActions ? 0 : 2 }}>
         {field.items.map((item) => (
           <Typography component="li" key={item} sx={{ py: 0.25 }}>
             {item}
           </Typography>
         ))}
       </Box>
+      {!hideActions && (
       <Stack direction="row" spacing={1}>
         <Button
           variant="contained"
@@ -48,6 +51,7 @@ export function ConfirmPanel({ field, onConfirm, onCancel, cancelLabel = 'Back' 
           </Button>
         )}
       </Stack>
+      )}
     </Box>
   );
 }
