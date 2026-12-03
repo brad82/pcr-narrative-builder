@@ -1,9 +1,25 @@
 import AddIcon from '@mui/icons-material/Add';
-import { Button, Stack, Typography } from '@mui/material';
+import ChevronRightIcon from '@mui/icons-material/ChevronRight';
+import {
+  Avatar,
+  Box,
+  Button,
+  Drawer,
+  Fab,
+  List,
+  ListItemAvatar,
+  ListItemButton,
+  ListItemText,
+  Paper,
+  Stack,
+  Typography,
+} from '@mui/material';
 import { useMemo, useState } from 'react';
 import { blocksForPhase, getBlock } from '../blocks';
+import { renderBlock } from '../engine/render';
 import type { BlockInstance, Licence, Phase, Values } from '../engine/types';
 import { BlockCard } from './BlockCard';
+import { BlockEditDialog } from './BlockEditDialog';
 import { BlockPicker } from './BlockPicker';
 
 interface Props {
@@ -11,6 +27,8 @@ interface Props {
   /** Only blocks this licence may use are offered in the picker. Blocks already added stay. */
   licence: Licence;
   blocks: BlockInstance[];
+  /** Phone layout: one-line rows that open a full-screen editor; picker in a bottom sheet. */
+  compact?: boolean;
   onAdd: (blockId: string, values?: Values) => void;
   onChange: (uid: string, values: Values) => void;
   onMove: (index: number, delta: -1 | 1) => void;
@@ -18,7 +36,11 @@ interface Props {
   onRemove: (uid: string) => void;
 }
 
-export function BlockList({ phase, licence, blocks, onAdd, onChange, onMove, onDuplicate, onRemove }: Props) {
+export function BlockList(props: Props) {
+  return props.compact ? <CompactBlockList {...props} /> : <WideBlockList {...props} />;
+}
+
+function WideBlockList({ phase, licence, blocks, onAdd, onChange, onMove, onDuplicate, onRemove }: Props) {
   const [picking, setPicking] = useState(false);
   const available = useMemo(() => blocksForPhase(phase, licence), [phase, licence]);
 
@@ -70,5 +92,95 @@ export function BlockList({ phase, licence, blocks, onAdd, onChange, onMove, onD
         </Button>
       )}
     </Stack>
+  );
+}
+
+function CompactBlockList({ phase, licence, blocks, onAdd, onChange, onMove, onDuplicate, onRemove }: Props) {
+  const [picking, setPicking] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const available = useMemo(() => blocksForPhase(phase, licence), [phase, licence]);
+
+  const editIndex = blocks.findIndex((b) => b.uid === editing);
+  const editInst = blocks[editIndex];
+  const editDef = editInst && getBlock(editInst.blockId);
+
+  return (
+    // Bottom padding keeps the last row clear of the Add button.
+    <Box sx={{ pb: 10 }}>
+      {blocks.length === 0 ? (
+        <Typography color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
+          No blocks yet. Tap Add block, or start from a template in Reports.
+        </Typography>
+      ) : (
+        <Paper variant="outlined">
+          <List disablePadding>
+            {blocks.map((inst, i) => {
+              const def = getBlock(inst.blockId);
+              if (!def) return null;
+              const r = renderBlock(def, inst.values);
+              const preview = [...r.narrative, ...r.findings].join(' ');
+              return (
+                <ListItemButton key={inst.uid} divider={i < blocks.length - 1} onClick={() => setEditing(inst.uid)}>
+                  <ListItemAvatar sx={{ minWidth: 48 }}>
+                    <Avatar sx={{ width: 32, height: 32, fontSize: 14, bgcolor: 'secondary.main' }}>{i + 1}</Avatar>
+                  </ListItemAvatar>
+                  <ListItemText
+                    primary={def.title}
+                    secondary={preview || 'Empty'}
+                    slotProps={{ primary: { sx: { fontWeight: 600 } }, secondary: { noWrap: true } }}
+                  />
+                  <ChevronRightIcon color="action" />
+                </ListItemButton>
+              );
+            })}
+          </List>
+        </Paper>
+      )}
+
+      <Fab
+        variant="extended"
+        color="secondary"
+        onClick={() => setPicking(true)}
+        sx={{ position: 'fixed', left: 16, right: 16, bottom: 'calc(72px + env(safe-area-inset-bottom))' }}
+      >
+        <AddIcon sx={{ mr: 1 }} />
+        Add block
+      </Fab>
+
+      <Drawer
+        anchor="bottom"
+        open={picking}
+        onClose={() => setPicking(false)}
+        slotProps={{ paper: { sx: { maxHeight: '90vh', borderTopLeftRadius: 12, borderTopRightRadius: 12, pb: 'env(safe-area-inset-bottom)' } } }}
+      >
+        <BlockPicker
+          blocks={available}
+          position={blocks.length + 1}
+          autoFocus={false}
+          onPick={(id, values) => {
+            onAdd(id, values);
+            setPicking(false);
+          }}
+          onCancel={() => setPicking(false)}
+        />
+      </Drawer>
+
+      {editInst && editDef && (
+        <BlockEditDialog
+          def={editDef}
+          inst={editInst}
+          index={editIndex}
+          count={blocks.length}
+          onClose={() => setEditing(null)}
+          onChange={(v) => onChange(editInst.uid, v)}
+          onMove={(d) => onMove(editIndex, d)}
+          onDuplicate={() => onDuplicate(editIndex)}
+          onRemove={() => {
+            setEditing(null);
+            onRemove(editInst.uid);
+          }}
+        />
+      )}
+    </Box>
   );
 }

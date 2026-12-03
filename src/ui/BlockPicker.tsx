@@ -29,12 +29,14 @@ interface Props {
   /** values carries any confirmations made in the picker. */
   onPick: (blockId: string, values?: Values) => void;
   onCancel: () => void;
+  /** Focus search on open. Off on phones, where the keyboard would cover the folders. */
+  autoFocus?: boolean;
 }
 
 const rowSx = { minHeight: 52 };
 
 /** Inline placeholder card: drill down through folders or search, then pick a block. */
-export function BlockPicker({ blocks, position, onPick: onPicked, onCancel }: Props) {
+export function BlockPicker({ blocks, position, onPick: onPicked, onCancel, autoFocus = true }: Props) {
   const [query, setQuery] = useState('');
   const [path, setPath] = useState<string[]>([]);
   /** Block waiting for its confirmation (e.g. contraindications) before it is added. */
@@ -83,7 +85,7 @@ export function BlockPicker({ blocks, position, onPick: onPicked, onCancel }: Pr
       <Box sx={{ p: 1.5, pb: 0 }}>
         <TextField
           fullWidth
-          autoFocus
+          autoFocus={autoFocus}
           size="small"
           placeholder="Search blocks…"
           value={query}
