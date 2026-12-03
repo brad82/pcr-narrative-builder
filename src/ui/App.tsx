@@ -37,6 +37,7 @@ import {
   newInstance,
   newReport,
   removeBlock,
+  reorderBlock,
   reportFromTemplate,
   setValues,
 } from '../engine/report';
@@ -166,6 +167,7 @@ export function App() {
       onAdd={(id, values) => update((r) => addBlock(r, phase, newInstance(id, getBlock, values)))}
       onChange={(uid, v) => update((r) => setValues(r, phase, uid, v))}
       onMove={(i, d) => update((r) => moveBlock(r, phase, i, d))}
+      onReorder={(from, to) => update((r) => reorderBlock(r, phase, from, to))}
       onDuplicate={(i) => update((r) => duplicateBlock(r, phase, i, getBlock))}
       onRemove={(uid) => update((r) => removeBlock(r, phase, uid))}
     />
